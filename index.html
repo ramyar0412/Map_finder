@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>API Based Place Finder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+body { margin:0; font-family: Arial; }
+.header { background:#1a73e8; color:white; padding:15px; text-align:center; }
+.search-bar { padding:15px; box-shadow:0 2px 5px rgba(0,0,0,0.2); }
+input { padding:10px; width:60%; }
+button { padding:10px; cursor:pointer; }
+#map { height:600px; }
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<h2>Place Finder</h2>
+</div>
+
+<div class="search-bar">
+<input id="search" placeholder="Search place...">
+<button onclick="searchPlace()">Search</button>
+<button onclick="getMyLocation()">My Location</button>
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+var map = L.map('map').setView([12.9716, 77.5946], 13);
+var markers = [];
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+function clearMarkers(){
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+}
+
+function searchPlace(){
+  var q = document.getElementById('search').value.trim();
+  if(!q) return alert('Enter a place name');
+
+  clearMarkers();
+
+  fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${q}`)
+    .then(res => res.json())
+    .then(data => {
+      if(data.length === 0){
+        alert('No results found');
+        return;
+      }
+
+      data.forEach(p => {
+        var marker = L.marker([p.lat, p.lon]).addTo(map)
+          .bindPopup(p.display_name);
+        markers.push(marker);
+      });
+
+      map.setView([data[0].lat, data[0].lon], 13);
+    })
+    .catch(err => alert('API Error'));
+}
+
+function getMyLocation(){
+  navigator.geolocation.getCurrentPosition(pos => {
+    clearMarkers();
+    var lat = pos.coords.latitude;
+    var lon = pos.coords.longitude;
+
+    var m = L.marker([lat, lon]).addTo(map)
+      .bindPopup("You are here").openPopup();
+
+    markers.push(m);
+    map.setView([lat, lon], 14);
+  });
+}
+</script>
+
+</body>
+</html>
