@@ -2,87 +2,625 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>API Based Place Finder</title>
+<title>Emergency & Place Finder</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css"/>
 <style>
-body { margin:0; font-family: Arial; }
-.header { background:#1a73e8; color:white; padding:15px; text-align:center; }
-.search-bar { padding:15px; box-shadow:0 2px 5px rgba(0,0,0,0.2); }
-input { padding:10px; width:60%; }
-button { padding:10px; cursor:pointer; }
-#map { height:600px; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f5f5f5;
+}
+.header { 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white; 
+  padding: 20px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+.header h1 { 
+  font-size: 28px; 
+  margin-bottom: 5px;
+  text-align: center;
+}
+.header p { 
+  text-align: center; 
+  opacity: 0.9;
+  font-size: 14px;
+}
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.controls {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  margin-bottom: 20px;
+}
+.search-section {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+}
+.search-section input {
+  flex: 1;
+  min-width: 250px;
+  padding: 12px 15px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 15px;
+  transition: border-color 0.3s;
+}
+.search-section input:focus {
+  outline: none;
+  border-color: #667eea;
+}
+.btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-weight: 600;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+.btn-secondary {
+  background: #34D399;
+  color: white;
+}
+.btn-secondary:hover {
+  background: #10B981;
+  transform: translateY(-2px);
+}
+.emergency-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 15px;
+}
+.emergency-btn {
+  padding: 15px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.3s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.emergency-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+.emergency-btn .icon {
+  font-size: 24px;
+}
+.btn-hospital { background: #EF4444; color: white; }
+.btn-police { background: #3B82F6; color: white; }
+.btn-fire { background: #F97316; color: white; }
+.btn-pharmacy { background: #10B981; color: white; }
+.btn-restaurant { background: #F59E0B; color: white; }
+.btn-hotel { background: #8B5CF6; color: white; }
+.btn-atm { background: #06B6D4; color: white; }
+.btn-gas { background: #EC4899; color: white; }
+.map-container {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+#map { 
+  height: 600px;
+  width: 100%;
+}
+.results-panel {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  margin-top: 20px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+.results-panel h3 {
+  margin-bottom: 15px;
+  color: #333;
+  font-size: 20px;
+}
+.place-item {
+  padding: 15px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.place-item:hover {
+  border-color: #667eea;
+  background: #f8f9ff;
+  transform: translateX(5px);
+}
+.place-name {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 5px;
+  font-size: 16px;
+}
+.place-distance {
+  color: #667eea;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.place-address {
+  color: #666;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.loading {
+  text-align: center;
+  padding: 20px;
+  color: #667eea;
+  font-weight: 600;
+}
+.no-results {
+  text-align: center;
+  padding: 20px;
+  color: #999;
+}
+.current-location {
+  background: #F0FDF4;
+  border: 2px solid #34D399;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  display: none;
+}
+.current-location.active {
+  display: block;
+}
+.current-location strong {
+  color: #10B981;
+}
+.legend {
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1000;
+  font-size: 12px;
+}
+.legend-item {
+  margin: 5px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend-color {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+@media (max-width: 768px) {
+  .search-section {
+    flex-direction: column;
+  }
+  .search-section input {
+    width: 100%;
+  }
+  .emergency-buttons {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #map {
+    height: 400px;
+  }
+}
 </style>
 </head>
-
 <body>
-
 <div class="header">
-<h2>Place Finder</h2>
+  <h1>🚨 Emergency & Place Finder</h1>
+  <p>Find nearby emergency services, restaurants, hotels & more with distance calculations</p>
 </div>
 
-<div class="search-bar">
-<input id="search" placeholder="Search place...">
-<button onclick="searchPlace()">Search</button>
-<button onclick="getMyLocation()">My Location</button>
+<div class="container">
+  <div class="controls">
+    <div class="current-location" id="currentLocation">
+      <strong>📍 Your Location:</strong> <span id="locationText">Getting location...</span>
+    </div>
+    
+    <div class="search-section">
+      <input id="search" type="text" placeholder="Search for any place (e.g., 'restaurants near me', 'Apollo Hospital')">
+      <button class="btn btn-primary" onclick="searchPlace()">🔍 Search</button>
+      <button class="btn btn-secondary" onclick="getMyLocation()">📍 My Location</button>
+    </div>
+    
+    <div class="emergency-buttons">
+      <button class="emergency-btn btn-hospital" onclick="findNearby('hospital')">
+        <span class="icon">🏥</span>
+        <span>Hospitals</span>
+      </button>
+      <button class="emergency-btn btn-police" onclick="findNearby('police')">
+        <span class="icon">🚓</span>
+        <span>Police</span>
+      </button>
+      <button class="emergency-btn btn-fire" onclick="findNearby('fire station')">
+        <span class="icon">🚒</span>
+        <span>Fire Station</span>
+      </button>
+      <button class="emergency-btn btn-pharmacy" onclick="findNearby('pharmacy')">
+        <span class="icon">💊</span>
+        <span>Pharmacy</span>
+      </button>
+      <button class="emergency-btn btn-restaurant" onclick="findNearby('restaurant')">
+        <span class="icon">🍽️</span>
+        <span>Restaurants</span>
+      </button>
+      <button class="emergency-btn btn-hotel" onclick="findNearby('hotel')">
+        <span class="icon">🏨</span>
+        <span>Hotels</span>
+      </button>
+      <button class="emergency-btn btn-atm" onclick="findNearby('atm')">
+        <span class="icon">🏧</span>
+        <span>ATM</span>
+      </button>
+      <button class="emergency-btn btn-gas" onclick="findNearby('gas station')">
+        <span class="icon">⛽</span>
+        <span>Gas Station</span>
+      </button>
+    </div>
+  </div>
+  
+  <div class="map-container">
+    <div id="map"></div>
+  </div>
+  
+  <div class="results-panel" id="resultsPanel" style="display: none;">
+    <h3 id="resultsTitle">Search Results</h3>
+    <div id="resultsList"></div>
+  </div>
 </div>
-
-<div id="map"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
+<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
 <script>
+// Initialize map
 var map = L.map('map').setView([12.9716, 77.5946], 13);
 var markers = [];
+var userLocation = null;
+var currentRoute = null;
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+// Add tile layer
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors'
+}).addTo(map);
 
-function clearMarkers(){
+// Custom icons
+var icons = {
+  user: L.divIcon({
+    className: 'custom-icon',
+    html: '<div style="background: #34D399; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 16px;">📍</div>',
+    iconSize: [30, 30]
+  }),
+  hospital: L.divIcon({
+    className: 'custom-icon',
+    html: '<div style="background: #EF4444; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 16px;">🏥</div>',
+    iconSize: [30, 30]
+  }),
+  police: L.divIcon({
+    className: 'custom-icon',
+    html: '<div style="background: #3B82F6; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 16px;">🚓</div>',
+    iconSize: [30, 30]
+  }),
+  fire: L.divIcon({
+    className: 'custom-icon',
+    html: '<div style="background: #F97316; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 16px;">🚒</div>',
+    iconSize: [30, 30]
+  }),
+  pharmacy: L.divIcon({
+    className: 'custom-icon',
+    html: '<div style="background: #10B981; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 16px;">💊</div>',
+    iconSize: [30, 30]
+  }),
+  restaurant: L.divIcon({
+    className: 'custom-icon',
+    html: '<div style="background: #F59E0B; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 16px;">🍽️</div>',
+    iconSize: [30, 30]
+  }),
+  default: L.divIcon({
+    className: 'custom-icon',
+    html: '<div style="background: #8B5CF6; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 16px;">📌</div>',
+    iconSize: [30, 30]
+  })
+};
+
+function clearMarkers() {
   markers.forEach(m => map.removeLayer(m));
   markers = [];
+  if (currentRoute) {
+    map.removeControl(currentRoute);
+    currentRoute = null;
+  }
 }
 
-function searchPlace(){
-  var q = document.getElementById('search').value.trim();
-  if(!q) return alert('Enter a place name');
+function calculateDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371; // Earth's radius in km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  const distance = R * c;
+  
+  if (distance < 1) {
+    return (distance * 1000).toFixed(0) + ' m';
+  }
+  return distance.toFixed(2) + ' km';
+}
 
+function getIconForType(type) {
+  type = type.toLowerCase();
+  if (type.includes('hospital') || type.includes('clinic')) return icons.hospital;
+  if (type.includes('police')) return icons.police;
+  if (type.includes('fire')) return icons.fire;
+  if (type.includes('pharmacy') || type.includes('drug')) return icons.pharmacy;
+  if (type.includes('restaurant') || type.includes('cafe') || type.includes('food')) return icons.restaurant;
+  return icons.default;
+}
+
+function displayResults(places, searchType) {
+  const resultsPanel = document.getElementById('resultsPanel');
+  const resultsList = document.getElementById('resultsList');
+  const resultsTitle = document.getElementById('resultsTitle');
+  
+  if (places.length === 0) {
+    resultsList.innerHTML = '<div class="no-results">No results found. Try a different search.</div>';
+    resultsPanel.style.display = 'block';
+    return;
+  }
+  
+  resultsTitle.textContent = `Found ${places.length} ${searchType || 'place'}(s)`;
+  
+  let html = '';
+  places.forEach((place, index) => {
+    html += `
+      <div class="place-item" onclick="focusOnPlace(${index})">
+        <div class="place-name">${index + 1}. ${place.display_name.split(',')[0]}</div>
+        ${place.distance ? `<div class="place-distance">📍 ${place.distance} away</div>` : ''}
+        <div class="place-address">${place.display_name}</div>
+      </div>
+    `;
+  });
+  
+  resultsList.innerHTML = html;
+  resultsPanel.style.display = 'block';
+}
+
+function focusOnPlace(index) {
+  const marker = markers[index];
+  if (marker) {
+    map.setView(marker.getLatLng(), 16);
+    marker.openPopup();
+  }
+}
+
+function searchPlace() {
+  const q = document.getElementById('search').value.trim();
+  if (!q) return alert('Please enter a place name');
+  
   clearMarkers();
-
-  fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${q}`)
+  document.getElementById('resultsList').innerHTML = '<div class="loading">Searching...</div>';
+  document.getElementById('resultsPanel').style.display = 'block';
+  
+  let searchQuery = q;
+  if (userLocation && !q.includes(',')) {
+    searchQuery = `${q}, ${userLocation.lat}, ${userLocation.lon}`;
+  }
+  
+  fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=10`)
     .then(res => res.json())
     .then(data => {
-      if(data.length === 0){
-        alert('No results found');
+      if (data.length === 0) {
+        displayResults([], q);
         return;
       }
-
-      data.forEach(p => {
-        var marker = L.marker([p.lat, p.lon]).addTo(map)
-          .bindPopup(p.display_name);
+      
+      // Calculate distances if user location is available
+      if (userLocation) {
+        data.forEach(place => {
+          place.distance = calculateDistance(
+            userLocation.lat, 
+            userLocation.lon, 
+            parseFloat(place.lat), 
+            parseFloat(place.lon)
+          );
+        });
+        // Sort by distance
+        data.sort((a, b) => parseFloat(a.distance) - parseFloat(b.distance));
+      }
+      
+      data.forEach((place, index) => {
+        const icon = getIconForType(place.display_name);
+        const marker = L.marker([place.lat, place.lon], { icon: icon })
+          .addTo(map)
+          .bindPopup(`
+            <strong>${place.display_name.split(',')[0]}</strong><br>
+            ${place.distance ? `<span style="color: #667eea; font-weight: 600;">📍 ${place.distance}</span><br>` : ''}
+            <small>${place.display_name}</small>
+          `);
         markers.push(marker);
       });
-
+      
       map.setView([data[0].lat, data[0].lon], 13);
+      displayResults(data, q);
+      
+      if (data.length > 0) {
+        markers[0].openPopup();
+      }
     })
-    .catch(err => alert('API Error'));
+    .catch(err => {
+      alert('Search error. Please try again.');
+      document.getElementById('resultsPanel').style.display = 'none';
+    });
 }
 
-function getMyLocation(){
-  navigator.geolocation.getCurrentPosition(pos => {
-    clearMarkers();
-    var lat = pos.coords.latitude;
-    var lon = pos.coords.longitude;
-
-    var m = L.marker([lat, lon]).addTo(map)
-      .bindPopup("You are here").openPopup();
-
-    markers.push(m);
-    map.setView([lat, lon], 14);
-  });
+function findNearby(type) {
+  if (!userLocation) {
+    alert('Please enable your location first by clicking "My Location" button');
+    return;
+  }
+  
+  clearMarkers();
+  document.getElementById('resultsList').innerHTML = '<div class="loading">Finding nearby ' + type + 's...</div>';
+  document.getElementById('resultsPanel').style.display = 'block';
+  
+  const searchQuery = `${type} near ${userLocation.lat}, ${userLocation.lon}`;
+  
+  fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=15`)
+    .then(res => res.json())
+    .then(data => {
+      if (data.length === 0) {
+        displayResults([], type);
+        return;
+      }
+      
+      // Calculate distances
+      data.forEach(place => {
+        place.distance = calculateDistance(
+          userLocation.lat, 
+          userLocation.lon, 
+          parseFloat(place.lat), 
+          parseFloat(place.lon)
+        );
+        place.distanceValue = parseFloat(place.distance);
+      });
+      
+      // Sort by distance
+      data.sort((a, b) => a.distanceValue - b.distanceValue);
+      
+      // Take top 10
+      data = data.slice(0, 10);
+      
+      data.forEach((place, index) => {
+        const icon = getIconForType(type);
+        const marker = L.marker([place.lat, place.lon], { icon: icon })
+          .addTo(map)
+          .bindPopup(`
+            <strong>${place.display_name.split(',')[0]}</strong><br>
+            <span style="color: #667eea; font-weight: 600;">📍 ${place.distance}</span><br>
+            <small>${place.display_name}</small><br>
+            <button onclick="showRoute(${place.lat}, ${place.lon})" style="margin-top: 8px; padding: 6px 12px; background: #667eea; color: white; border: none; border-radius: 4px; cursor: pointer;">Get Directions</button>
+          `);
+        markers.push(marker);
+      });
+      
+      // Fit map to show all markers
+      const bounds = L.latLngBounds(data.map(p => [p.lat, p.lon]));
+      bounds.extend([userLocation.lat, userLocation.lon]);
+      map.fitBounds(bounds, { padding: [50, 50] });
+      
+      displayResults(data, type);
+      
+      if (data.length > 0) {
+        markers[0].openPopup();
+      }
+    })
+    .catch(err => {
+      alert('Error finding nearby places. Please try again.');
+      document.getElementById('resultsPanel').style.display = 'none';
+    });
 }
+
+function showRoute(destLat, destLon) {
+  if (!userLocation) return;
+  
+  if (currentRoute) {
+    map.removeControl(currentRoute);
+  }
+  
+  currentRoute = L.Routing.control({
+    waypoints: [
+      L.latLng(userLocation.lat, userLocation.lon),
+      L.latLng(destLat, destLon)
+    ],
+    routeWhileDragging: false,
+    show: false,
+    createMarker: function() { return null; }
+  }).addTo(map);
+}
+
+function getMyLocation() {
+  if (!navigator.geolocation) {
+    alert('Geolocation is not supported by your browser');
+    return;
+  }
+  
+  document.getElementById('locationText').textContent = 'Getting your location...';
+  document.getElementById('currentLocation').classList.add('active');
+  
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      clearMarkers();
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      userLocation = { lat, lon };
+      
+      // Reverse geocode to get address
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('locationText').textContent = data.display_name;
+        });
+      
+      const marker = L.marker([lat, lon], { icon: icons.user })
+        .addTo(map)
+        .bindPopup("<strong>📍 You are here</strong>").openPopup();
+      markers.push(marker);
+      
+      map.setView([lat, lon], 14);
+    },
+    error => {
+      document.getElementById('currentLocation').classList.remove('active');
+      alert('Unable to get your location. Please enable location services.');
+    }
+  );
+}
+
+// Enter key support for search
+document.getElementById('search').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') {
+    searchPlace();
+  }
+});
+
+// Get user location on load
+window.addEventListener('load', function() {
+  if (navigator.geolocation) {
+    getMyLocation();
+  }
+});
 </script>
-
 </body>
 </html>
